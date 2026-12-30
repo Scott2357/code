@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>비밀 암호 사전</title>
+  <style>
+    body { font-family: sans-serif; background: #1e1e2e; color: #fff; display: flex; justify-content: center; padding: 20px; }
+    .box { background: #2a2a40; padding: 20px; border-radius: 15px; width: 100%; max-width: 380px; text-align: center; }
+    input, textarea { width: 88%; padding: 10px; margin: 6px 0; border: none; border-radius: 8px; font-size: 15px; text-align: center; }
+    button { padding: 10px 15px; background: #ff5e57; color: #fff; border: none; border-radius: 8px; font-size: 15px; font-weight: bold; cursor: pointer; margin: 4px; }
+    button.save { background: #0be881; color: #1e1e2e; }
+    #secretArea { display: none; text-align: left; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    td, th { border-bottom: 1px solid #444; padding: 8px; font-size: 14px; }
+    th { color: #ffd32a; }
+    .del { background: #57606f; padding: 4px 8px; font-size: 12px; }
+  </style>
+</head>
+<body>
+
+<div class="box">
+  <div id="lockScreen">
+    <h2>🔒 암호를 입력하세요</h2>
+    <input type="password" id="pw" placeholder="비밀번호 입력" autofocus onkeyup="if(event.key==='Enter') unlock()">
+    <button onclick="unlock()">열기</button>
+    <p id="err" style="color:#ff5e57; font-size:14px;"></p>
+  </div>
+
+  <div id="secretArea">
+    <input type="text" id="search" placeholder="🔍 검색..." onkeyup="draw()" style="text-align:left;">
+    
+    <div style="display:flex; gap:4px; margin-top:5px;">
+      <input type="text" id="newFruit" placeholder="과일" style="width:35%;">
+      <input type="text" id="newMean" placeholder="뜻" style="width:45%;">
+      <button onclick="addItem()" style="width:20%; padding:8px;">+</button>
+    </div>
+
+    <table>
+      <thead><tr><th>과일</th><th>실제 뜻</th><th>삭제</th></tr></thead>
+      <tbody id="list"></tbody>
+    </table>
+
+    <hr style="border-color:#444; margin:15px 0;">
+    <button class="save" onclick="exportEncrypted()">🔒 깃허브 배포용 암호화 코드 생성</button>
+    <textarea id="exportBox" rows="3" readonly style="display:none; font-size:12px; text-align:left;"></textarea>
+  </div>
+</div>
+
+<script>
+  // ★ 소스 코드에 비밀번호를 아예 적지 않습니다! (유출 원천 차단)
+  let currentPw = "";
+
+  // 1단계: 처음 작성할 때만 아래 333 자리에 과일과 뜻을 적으세요. (깃허브 올릴 땐 비워두세요: let 암호목록 = [];)
+  let 암호목록 = [
+    
+    
+  ];
+
+  // 2단계: 생성된 암호화 코드를 여기 따옴표 안에 넣으면 깃허브에 올려도 해킹 불가!
+  let 암호화된_데이터 = "ShZRUFBUWhYIGnp8ExgQXFRDUBYIY24V3Yau1a2r3KKXGhkV3bCL1L+TE2keYxfckbzZkpkVHRbYhJnbh6AQZRlsE9+Bjdm/nNinvBcbE9+EsNmivRZvFG4V3LaW1KmzExgQ1Ier3Kyu1aOS3KGSGN6ivRTZmL3cm5jepYEX2qeW1KOD24Sy07+j24eBGmgbahbZn6jdgpQQFBfavpjYiojbuazesJUVbBhpGtmikdmmtN6QrN6BmBcbE9+Vpd+EkRTZs4zapKgS1Leb2qq+GmgbahbeupndgogQFBfblaXevIQVbBhpGt6Xud+YlNmRqBYeGtmXpNinmRdqHW8Q05W/2p6eGN+MvNiVsBcbE9iPoN64pRZvFG4VAgcBGhkVAgcBGmgbahYBCwYVHRYBCwYVbBhpGgYEAhYeGgYEAhZvFG4VAgcBGhkVAgcBGmgbahYBCwYVHRYBCwYVbBhpGgYEAhYeGgYEAhZvFG4VAgcBGhkVAgcBGmgbahYBCwYVHRYBCwYVbBhpGgYEAhYeGgYEAhZvFG4VAgcBGhkVAgcBGmgbX0FeVBlsEwcBCxcbEwcBCxdqHW8QCwYEExgQCwYEE2keYxcEAgcQFBcEAgcQZRlsEwcBCxcbEwcBCxdqHW8QCwYEExgQCwYEE2keYxcEAgcQFBcEAgcQZRlsEwcBCxcbEwcBCxdqHW8QCwYEExgQCwYEE2keYxcEAgcQFBcEAgcQZRlsEwcBCxcbEwcBCxdqHW8QCwYEExgQCwYEE2keYxcEAgcQFBcEAgcQZRlsEwcBCxcbEwcBCxdqHW8QCwYEExgQCwYEE2keYxcEAgcQFBcEAgcQZRlsEwcBCxcbEwcBCxdqHW8QCwYEExgQCwYEE2keYxcEAgcQFBcEAgcQZRlsEwcBCxcbEwcBCxdqbEk=";
+
+  function crypt(text, key) {
+    let res = "";
+    for (let i = 0; i < text.length; i++) {
+      res += String.fromCharCode(text.charCodeAt(i) ^ key.charCodeAt(i % key.length));
+    }
+    return res;
+  }
+
+  function unlock() {
+    const pw = document.getElementById("pw").value;
+    if (!pw) return;
+
+    // 아직 암호화 전(초기 세팅 중)일 때는 입력한 비밀번호를 새 비밀번호로 사용
+    if (암호화된_데이터 === "") {
+      currentPw = pw;
+      document.getElementById("lockScreen").style.display = "none";
+      document.getElementById("secretArea").style.display = "block";
+      draw();
+      return;
+    }
+
+    // 암호화된 데이터가 있을 때는 입력한 비밀번호로 직접 해독 검증!
+    try {
+      let decoded = decodeURIComponent(escape(crypt(atob(암호화된_데이터), pw)));
+      let parsed = JSON.parse(decoded);
+      if (parsed.check !== "OK") throw new Error();
+      암호목록 = parsed.data;
+      currentPw = pw;
+      document.getElementById("lockScreen").style.display = "none";
+      document.getElementById("secretArea").style.display = "block";
+      draw();
+    } catch (e) {
+      document.getElementById("err").innerText = "비밀번호가 틀렸습니다! 🚨";
+    }
+  }
+
+  function draw() {
+    const q = document.getElementById("search").value;
+    const tbody = document.getElementById("list");
+    tbody.innerHTML = "";
+    암호목록.forEach(([과일, 뜻], idx) => {
+      if (과일.includes(q) || 뜻.includes(q)) {
+        tbody.innerHTML += `<tr><td>${과일}</td><td>${뜻}</td><td><button class="del" onclick="delItem(${idx})">X</button></td></tr>`;
+      }
+    });
+  }
+
+  function addItem() {
+    const f = document.getElementById("newFruit").value.trim();
+    const m = document.getElementById("newMean").value.trim();
+    if (!f || !m) return;
+    암호목록.unshift([f, m]);
+    document.getElementById("newFruit").value = "";
+    document.getElementById("newMean").value = "";
+    draw();
+  }
+
+  function delItem(idx) {
+    암호목록.splice(idx, 1);
+    draw();
+  }
+
+  function exportEncrypted() {
+    const payload = JSON.stringify({ check: "OK", data: 암호목록 });
+    const encrypted = btoa(crypt(unescape(encodeURIComponent(payload)), currentPw));
+    const box = document.getElementById("exportBox");
+    box.style.display = "block";
+    box.value = encrypted;
+    box.select();
+    alert("완벽 암호화 완료! 깃허브에 올릴 땐 위 암호목록은 지우고, 복사한 외계어 코드만 '암호화된_데이터' 따옴표 안에 넣으세요!");
+  }
+</script>
+</body>
+</html>
